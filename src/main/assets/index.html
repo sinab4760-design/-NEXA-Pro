@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXA Pro</title>
+<style>
+:root{--bg:#080f1d;--card:#15233a;--line:#293b53;--green:#37e0bc;--text:#f4f7ff;--muted:#a0aec3;--red:#ff7185}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{padding:25px 20px;background:linear-gradient(135deg,#15243b,#09111e)}
+.logo{font-size:27px;font-weight:bold;color:var(--green)}
+small,.muted{color:var(--muted)}
+main{padding:15px 15px 95px;max-width:700px;margin:auto}
+h2{font-size:18px;margin:22px 0 13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:17px;margin:12px 0}
+.balance{background:linear-gradient(135deg,#173e47,#16243d);padding:23px}
+.amount{font-size:27px;font-weight:bold;margin:14px 0;color:var(--green)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{margin:0}
+.num{font-size:19px;font-weight:bold;margin-top:12px}
+.green{color:var(--green)}.red{color:var(--red)}
+button,select,input{font:inherit}
+button{background:var(--green);color:#06121b;border:0;border-radius:12px;padding:12px 15px;font-weight:bold;cursor:pointer}
+.secondary{background:#26384f;color:white}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.tag{font-size:11px;padding:5px 8px;border-radius:8px;background:#294057}
+nav{position:fixed;bottom:0;right:0;left:0;background:#111d30;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 0}
+nav button{background:transparent;color:#c5d1e0;padding:8px 4px;font-size:12px}
+nav button.active{color:var(--green)}
+.page{display:none}.page.active{display:block}
+input,select{width:100%;background:#0c1728;color:white;border:1px solid #38506a;border-radius:11px;padding:13px;margin:7px 0}
+label{display:block;color:var(--muted);font-size:13px;margin-top:10px}
+canvas{width:100%;height:160px}
+.notice{background:#253047;border-right:4px solid #ffba63;padding:12px;border-radius:10px;margin:10px 0;line-height:1.9}
+.empty{color:var(--muted);text-align:center;padding:18px}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">✦ NEXA | نکسا</div>
+<p class="muted">مدیریت هوشمند نقدینگی شخصی</p>
+</header>
+
+<main>
+<section id="dashboard" class="page active">
+<h2>داشبورد مالی</h2>
+<div class="card balance">
+<small>موجودی خالص ثبت‌شده</small>
+<div class="amount" id="balance">۰ تومان</div>
+<small id="summary">نمای کلی وضعیت مالی شما</small>
+</div>
+
+<div class="grid">
+<div class="card"><small>درآمدها</small><div class="num green" id="income">۰</div></div>
+<div class="card"><small>هزینه‌ها</small><div class="num red" id="expense">۰</div></div>
+<div class="card"><small>طلب‌های باز</small><div class="num" id="receivable">۰</div></div>
+<div class="card"><small>بدهی‌های باز</small><div class="num" id="payable">۰</div></div>
+</div>
+
+<div class="actions">
+<button onclick="show('add')">＋ ثبت عملیات مالی</button>
+<button class="secondary" onclick="show('items')">مدیریت اقساط و چک‌ها</button>
+</div>
+
+<h2>نمودار جریان نقدینگی</h2>
+<div class="card">
+<canvas id="chart"></canvas>
+<small>مقایسه مجموع درآمد و هزینه ثبت‌شده</small>
+</div>
+
+<h2>تحلیل و هشدارهای هوشمند</h2>
+<div id="advice"></div>
+
+<h2>آخرین فعالیت‌ها</h2>
+<div class="card" id="recent"></div>
+</section>
+
+<section id="add" class="page">
+<h2>ثبت عملیات مالی</h2>
+<div class="card">
+<label>نوع عملیات</label>
+<select id="type">
+<option value="income">درآمد</option>
+<option value="expense">هزینه</option>
+<option value="receivable">طلب از دیگران</option>
+<option value="payable">بدهی به دیگران</option>
+<option value="installment">قسط پرداخت‌نشده</option>
+<option value="overdue_installment">قسط عقب‌افتاده</option>
+<option value="check">چک پرداخت‌نشده</option>
+<option value="overdue_check">چک عقب‌افتاده</option>
+<option value="saving">انتقال به پس‌انداز</option>
+</select>
+
+<label>عنوان</label>
+<input id="title" placeholder="مثلاً قسط خودرو یا حقوق">
+
+<label>مبلغ به تومان</label>
+<input id="amount" inputmode="numeric" placeholder="مثلاً 2500000">
+
+<label>تاریخ سررسید شمسی (در صورت نیاز)</label>
+<input id="due" placeholder="1405/09/15" inputmode="numeric">
+
+<label>توضیحات</label>
+<input id="note" placeholder="اختیاری">
+
+<button style="width:100%;margin-top:15px" onclick="saveItem()">ثبت اطلاعات</button>
+</div>
+</section>
+
+<section id="items" class="page">
+<h2>اقساط، چک‌ها و تراکنش‌ها</h2>
+<div class="card">
+<label>فیلتر</label>
+<select id="filter" onchange="renderItems()">
+<option value="all">همه موارد</option>
+<option value="installment">اقساط</option>
+<option value="check">چک‌ها</option>
+<option value="receivable">طلب‌ها</option>
+<option value="payable">بدهی‌ها</option>
+<option value="income">درآمدها</option>
+<option value="expense">هزینه‌ها</option>
+</select>
+</div>
+<div id="itemList"></div>
+</section>
+
+<section id="alerts" class="page">
+<h2>مرکز اعلان‌ها</h2>
+<div id="alertList"></div>
+</section>
+
+<section id="settings" class="page">
+<h2>تنظیمات و اطلاعات</h2>
+<div class="card">
+<p>✦ NEXA Pro</p>
+<p class="muted">نسخه اولیه داشبورد مدیریت نقدینگی</p>
+<p>واحد مبالغ: تومان</p>
+<p>ذخیره‌سازی فعلی: محلی روی دستگاه</p>
+<button class="secondary" onclick="exportData()">دریافت نسخه پشتیبان JSON</button>
+</div>
+<div class="notice">برای ورود با شماره تلفن، پیامک تأیید، اثر انگشت و هوش مصنوعی آنلاین واقعی باید سرویس‌های مربوطه به برنامه اندروید متصل شوند.</div>
+</section>
+</main>
+
+<nav>
+<button class="active" onclick="show('dashboard',this)">◈ داشبورد</button>
+<button onclick="show('add',this)">＋ ثبت</button>
+<button onclick="show('items',this)">▤ مالی</button>
+<button onclick="show('alerts',this)">♧ اعلان‌ها</button>
+<button onclick="show('settings',this)">⚙ تنظیمات</button>
+</nav>
+
+<script>
+const KEY='nexa_pro_data_v1';
+let data=[];
+try{
+ const saved=JSON.parse(localStorage.getItem(KEY)||'[]');
+ data=Array.isArray(saved)?saved:[];
+}catch(e){data=[];}
+
+const names={
+income:'درآمد',expense:'هزینه',
+receivable:'طلب',payable:'بدهی',
+installment:'قسط',overdue_installment:'قسط عقب‌افتاده',
+check:'چک',overdue_check:'چک عقب‌افتاده',
+saving:'پس‌انداز'
+};
+const money=n=>Math.round(n||0).toLocaleString('fa-IR')+' تومان';
+const sum=t=>data.filter(x=>x.type===t&&!x.paid).reduce((a,x)=>a+x.amount,0);
+const isDebt=t=>['payable','installment','overdue_installment','check','overdue_check'].includes(t);
+const isDue=t=>['receivable','payable','installment','overdue_installment','check','overdue_check'].includes(t);
+function persist(){localStorage.setItem(KEY,JSON.stringify(data))}
+function show(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+ else document.querySelector('nav button').classList.add('active');
+ render();
+ window.scrollTo(0,0);
+}
+function clean(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function normalize(s){return String(s).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632))}
+function validDate(s){
+ if(!s)return true;
+ const m=/^(\d{4})\/(\d{2})\/(\d{2})$/.exec(normalize(s));
+ return !!m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31;
+}
+function saveItem(){
+ const type=document.getElementById('type').value;
+ const title=document.getElementById('title').value.trim();
+ const amount=Number(normalize(document.getElementById('amount').value).replace(/[,٬،\s]/g,''));
+ const due=normalize(document.getElementById('due').value.trim());
+ const note=document.getElementById('note').value.trim();
+ if(!title||!Number.isSafeInteger(amount)||amount<=0){alert('عنوان و مبلغ معتبر وارد کن.');return}
+ if(!validDate(due)){alert('تاریخ را به شکل 1405/09/15 وارد کن.');return}
+ if(!confirm('ثبت «'+title+'» به مبلغ '+money(amount)+' تأیید می‌شود؟'))return;
+ data.unshift({id:Date.now()+Math.random(),type,title,amount,due,note,paid:false});
+ persist();
+ ['title','amount','due','note'].forEach(id=>document.getElementById(id).value='');
+ show('dashboard');
+}
+function togglePaid(id){
+ const x=data.find(v=>v.id===id);
+ if(!x)return;
+ if(!confirm('تغییر وضعیت تسویه این مورد را تأیید می‌کنی؟'))return;
+ x.paid=!x.paid;
+ persist();render();
+}
+function removeItem(id){
+ if(!confirm('این مورد برای همیشه حذف شود؟'))return;
+ data=data.filter(x=>x.id!==id);
+ persist();render();
+}
+function card(x){
+ return '<div class="card"><div class="row"><strong>'+clean(x.title)+'</strong><span class="tag">'+names[x.type]+'</span></div>'+
+ '<div class="row"><span>'+money(x.amount)+'</span><span class="'+(x.paid?'green':'muted')+'">'+(x.paid?'تسویه‌شده':'باز')+'</span></div>'+
+ (x.due?'<small>سررسید: '+clean(x.due)+'</small><p></p>':'')+
+ (x.note?'<small>'+clean(x.note)+'</small><p></p>':'')+
+ (isDue(x.type)?'<button class="secondary" onclick="togglePaid('+x.id+')">'+(x.paid?'بازگردانی':'ثبت تسویه')+'</button> ':'')+
+ '<button class="secondary" onclick="removeItem('+x.id+')">حذف</button></div>';
+}
+function renderItems(){
+ const f=document.getElementById('filter').value;
+ const a=data.filter(x=>f==='all'||x.type===f||
+ (f==='installment'&&x.type==='overdue_installment')||
+ (f==='check'&&x.type==='overdue_check'));
+ document.getElementById('itemList').innerHTML=a.length?a.map(card).join(''):'<div class="empty">هنوز موردی ثبت نشده است.</div>';
+}
+function render(){
+ const income=sum('income'),expense=sum('expense');
+ const savings=sum('saving');
+ const balance=income-expense-savings;
+ const receivable=sum('receivable');
+ const payable=data.filter(x=>isDebt(x.type)&&!x.paid).reduce((a,x)=>a+x.amount,0);
+ document.getElementById('balance').textContent=money(balance);
+ document.getElementById('income').textContent=money(income);
+ document.getElementById('expense').textContent=money(expense);
+ document.getElementById('receivable').textContent=money(receivable);
+ document.getElementById('payable').textContent=money(payable);
+ document.getElementById('summary').textContent='بر اساس تراکنش‌های ثبت‌شده؛ بدون اتصال بانکی';
+ document.getElementById('recent').innerHTML=data.length?data.slice(0,5).map(x=>'<div class="row"><span>'+clean(x.title)+'</span><span>'+money(x.amount)+'</span></div>').join(''):'<div class="empty">هنوز تراکنشی ثبت نشده است.</div>';
+ const warnings=[];
+ const late=data.filter(x=>!x.paid&&['overdue_installment','overdue_check'].includes(x.type));
+ if(late.length)warnings.push('⚠️ '+late.length+' مورد قسط یا چک عقب‌افتاده ثبت کرده‌ای.');
+ if(balance<0)warnings.push('🔴 هزینه‌ها و پس‌انداز ثبت‌شده از درآمد بیشتر است.');
+ if(balance>=0&&payable>balance)warnings.push('⚠️ بدهی‌های باز از موجودی محاسبه‌شده بیشترند؛ برای خریدهای جدید احتیاط کن.');
+ if(balance>0&&payable<=balance)warnings.push('💡 پس از بررسی هزینه‌های ضروری و سررسیدها می‌توانی برای پس‌انداز برنامه‌ریزی کنی.');
+ if(!warnings.length)warnings.push('برای دریافت تحلیل، درآمد و هزینه و تعهدات خودت را ثبت کن.');
+ document.getElementById('advice').innerHTML=warnings.map(x=>'<div class="notice">'+x+'</div>').join('');
+ document.getElementById('alertList').innerHTML=warnings.map(x=>'<div class="notice">'+x+'</div>').join('');
+ renderItems();drawChart(income,expense);
+}
+function drawChart(inc,exp){
+ const c=document.getElementById('chart');
+ const w=c.clientWidth||300,h=160,d=window.devicePixelRatio||1;
+ c.width=w*d;c.height=h*d;
+ const ctx=c.getContext('2d');ctx.scale(d,d);
+ ctx.clearRect(0,0,w,h);
+ const max=Math.max(inc,exp,1);
+ [[inc,'#37e0bc',w*.25],[exp,'#ff7185',w*.65]].forEach(([v,color,x])=>{
+ const bh=Math.max(v/max*105,2);
+ ctx.fillStyle=color;
+ ctx.fillRect(x,h-30-bh,Math.min(55,w*.18),bh);
+ });
+ ctx.fillStyle='#d8e4f2';ctx.font='13px Tahoma';
+ ctx.fillText('درآمد',w*.25,h-8);
+ ctx.fillText('هزینه',w*.65,h-8);
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='NEXA-backup.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+render();
+</script>
+</body>
+</html>
